@@ -3,6 +3,7 @@ package com.mertatan.miniredis;
 import com.mertatan.miniredis.commands.CommandRegistry;
 
 import java.io.*;
+import java.net.InetAddress;
 import java.net.ProtocolException;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -39,10 +40,11 @@ public class Server {
             persistence.saveIfChanged();
         }));
 
-        try (ServerSocket serverSocket = new ServerSocket(PORT);
+
+        try (ServerSocket serverSocket = new ServerSocket(PORT, 50, InetAddress.getLoopbackAddress());
              ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
 
-            System.out.println("Mini Redis listening on port " + PORT + " (max keys: " + MAX_KEYS + ")");
+            System.out.println("Mini Redis listening on 127.0.0.1:" + PORT + " (max keys: " + MAX_KEYS + ")");
             while (true) {
                 Socket client = serverSocket.accept();
                 System.out.println("Client connected: " + client.getRemoteSocketAddress());
