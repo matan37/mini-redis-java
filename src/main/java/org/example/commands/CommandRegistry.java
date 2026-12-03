@@ -16,6 +16,7 @@ public class CommandRegistry {
         register("SET", new SetCommand(store));
         register("GET", new GetCommand(store));
         register("DEL", new DelCommand(store));
+        register("INCR", new IncrCommand(store));
     }
 
     private void register(String name, Command command) {

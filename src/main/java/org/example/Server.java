@@ -8,6 +8,8 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class Server {
     private static final int PORT = 6379;
@@ -16,17 +18,20 @@ public class Server {
         DataStore store = new DataStore();
         CommandRegistry registry = new CommandRegistry(store);
 
-        try (ServerSocket serverSocket = new ServerSocket(PORT)) {
+        try (ServerSocket serverSocket = new ServerSocket(PORT);
+             ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
+
             System.out.println("Mini Redis listening on port " + PORT);
             while (true) {
                 Socket client = serverSocket.accept();
                 System.out.println("Client connected: " + client.getRemoteSocketAddress());
-                handleClient(client, registry);
+
+                pool.submit(() -> handleClient(client, registry));
             }
         }
     }
 
-    private static void handleClient(Socket client, CommandRegistry registry) throws IOException {
+    private static void handleClient(Socket client, CommandRegistry registry) {
         try (client;
              BufferedReader in = new BufferedReader(
                      new InputStreamReader(client.getInputStream(), StandardCharsets.UTF_8));
@@ -44,6 +49,9 @@ public class Server {
                 System.out.println("Protocol error: " + e.getMessage());
                 send(out, Resp.error("Protocol error: " + e.getMessage()));
             }
+        } catch (IOException e) {
+
+            System.out.println("Client error: " + e.getMessage());
         }
         System.out.println("Client disconnected");
     }
