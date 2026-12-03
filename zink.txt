@@ -1,4 +1,0 @@
-Java ile mini Redis veya mini SQL motoru: TCP üzerinden komutlar, birden fazla istemci, kalıcılık. Komut ayrıştırma için design pattern (Command, Strategy) ve JUnit testleri.	
-
-
-Java, SQL'in iç işleyişi, design pattern'ler, eşzamanlılık	
