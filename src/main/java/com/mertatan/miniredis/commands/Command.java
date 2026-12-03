@@ -1,4 +1,4 @@
-package org.example.commands;
+package com.mertatan.miniredis.commands;
 
 import java.util.List;
 

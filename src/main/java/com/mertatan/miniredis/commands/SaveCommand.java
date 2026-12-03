@@ -1,7 +1,7 @@
-package org.example.commands;
+package com.mertatan.miniredis.commands;
 
-import org.example.Persistence;
-import org.example.Resp;
+import com.mertatan.miniredis.Persistence;
+import com.mertatan.miniredis.Resp;
 
 import java.io.IOException;
 import java.util.List;

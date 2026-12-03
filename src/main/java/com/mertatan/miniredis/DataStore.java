@@ -1,4 +1,4 @@
-package org.example;
+package com.mertatan.miniredis;
 
 import java.time.Clock;
 import java.util.Iterator;

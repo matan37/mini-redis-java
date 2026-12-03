@@ -1,11 +1,12 @@
-package org.example.commands;
+package com.mertatan.miniredis.commands;
 
-import org.example.DataStore;
-import org.example.Persistence;
-import org.example.Resp;
+import com.mertatan.miniredis.DataStore;
+import com.mertatan.miniredis.Persistence;
+import com.mertatan.miniredis.Resp;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class CommandRegistry {
@@ -30,7 +31,8 @@ public class CommandRegistry {
 
     public String execute(List<String> input) {
         String name = input.get(0);
-        Command command = commands.get(name.toUpperCase());
+
+        Command command = commands.get(name.toUpperCase(Locale.ROOT));
         if (command == null) {
             return Resp.error("unknown command '" + name + "'");
         }

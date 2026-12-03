@@ -1,6 +1,6 @@
-package org.example;
+package com.mertatan.miniredis;
 
-import org.example.commands.CommandRegistry;
+import com.mertatan.miniredis.commands.CommandRegistry;
 
 import java.io.*;
 import java.net.ProtocolException;

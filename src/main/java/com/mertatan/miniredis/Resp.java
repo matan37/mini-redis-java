@@ -1,4 +1,4 @@
-package org.example;
+package com.mertatan.miniredis;
 
 import java.nio.charset.StandardCharsets;
 

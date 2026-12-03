@@ -1,7 +1,7 @@
-package org.example.commands;
+package com.mertatan.miniredis.commands;
 
-import org.example.DataStore;
-import org.example.Resp;
+import com.mertatan.miniredis.DataStore;
+import com.mertatan.miniredis.Resp;
 
 import java.util.List;
 
