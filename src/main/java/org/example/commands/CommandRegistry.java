@@ -19,6 +19,7 @@ public class CommandRegistry {
         register("INCR", new IncrCommand(store));
         register("EXPIRE", new ExpireCommand(store));
         register("TTL", new TtlCommand(store));
+        register("DBSIZE", new DbSizeCommand(store));
     }
 
     private void register(String name, Command command) {

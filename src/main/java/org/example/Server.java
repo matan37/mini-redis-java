@@ -16,15 +16,17 @@ import java.util.concurrent.TimeUnit;
 public class Server {
     private static final int PORT = 6379;
 
+    private static final int MAX_KEYS = 3;   // TEST İÇİN 3. Test bitince 10_000 yap.
+
     public static void main(String[] args) throws IOException {
-        DataStore store = new DataStore();
+        DataStore store = new DataStore(MAX_KEYS);
         CommandRegistry registry = new CommandRegistry(store);
         startExpiryCleaner(store);
 
         try (ServerSocket serverSocket = new ServerSocket(PORT);
              ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
 
-            System.out.println("Mini Redis listening on port " + PORT);
+            System.out.println("Mini Redis listening on port " + PORT + " (max keys: " + MAX_KEYS + ")");
             while (true) {
                 Socket client = serverSocket.accept();
                 System.out.println("Client connected: " + client.getRemoteSocketAddress());
