@@ -6,18 +6,23 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class DataStore {
-    private static final long NO_EXPIRY = -1;
+    static final long NO_EXPIRY = -1;
 
 
-    private record Entry(String value, long expiresAt) {
+    record Entry(String value, long expiresAt) {
         boolean isExpired(long now) {
             return expiresAt != NO_EXPIRY && now >= expiresAt;
         }
     }
 
+
+    record Snapshot(Map<String, Entry> entries, long changes) {
+    }
+
     private final Map<String, Entry> data;
     private final Clock clock;
     private long evictedKeys = 0;
+    private long changes = 0;
 
     public DataStore(int maxKeys) {
         this(maxKeys, Clock.systemUTC());
@@ -29,9 +34,9 @@ public class DataStore {
         this.data = new LinkedHashMap<>(16, 0.75f, true) {
             @Override
             protected boolean removeEldestEntry(Map.Entry<String, Entry> eldest) {
-
                 if (size() > maxKeys) {
                     evictedKeys++;
+                    changes++;
                     System.out.println("Evicted key '" + eldest.getKey() + "' (LRU)");
                     return true;
                 }
@@ -40,7 +45,7 @@ public class DataStore {
         };
     }
 
-    private long now() {
+    long now() {
         return clock.millis();
     }
 
@@ -48,10 +53,12 @@ public class DataStore {
 
     public synchronized void set(String key, String value) {
         data.put(key, new Entry(value, NO_EXPIRY));
+        changes++;
     }
 
     public synchronized void set(String key, String value, long ttlMillis) {
         data.put(key, new Entry(value, now() + ttlMillis));
+        changes++;
     }
 
     public synchronized String get(String key) {
@@ -61,6 +68,7 @@ public class DataStore {
         }
         if (entry.isExpired(now())) {   // lazy expiration
             data.remove(key);
+            changes++;
             return null;
         }
         return entry.value();
@@ -68,7 +76,11 @@ public class DataStore {
 
     public synchronized boolean delete(String key) {
         Entry removed = data.remove(key);
-        return removed != null && !removed.isExpired(now());
+        if (removed == null) {
+            return false;
+        }
+        changes++;
+        return !removed.isExpired(now());
     }
 
     public synchronized long increment(String key) {
@@ -84,17 +96,23 @@ public class DataStore {
             expiresAt = current.expiresAt();
         }
         data.put(key, new Entry(String.valueOf(next), expiresAt));
+        changes++;
         return next;
     }
 
     public synchronized boolean expire(String key, long ttlMillis) {
         long now = now();
         Entry current = data.get(key);
-        if (current == null || current.isExpired(now)) {
+        if (current == null) {
+            return false;
+        }
+        if (current.isExpired(now)) {
             data.remove(key);
+            changes++;
             return false;
         }
         data.put(key, new Entry(current.value(), now + ttlMillis));
+        changes++;
         return true;
     }
 
@@ -130,6 +148,26 @@ public class DataStore {
                 removed++;
             }
         }
+        changes += removed;
         return removed;
+    }
+
+
+    synchronized Snapshot snapshot() {
+        return new Snapshot(new LinkedHashMap<>(data), changes);
+    }
+
+
+    synchronized void markSaved(long savedChanges) {
+        changes -= savedChanges;
+    }
+
+    synchronized boolean hasUnsavedChanges() {
+        return changes > 0;
+    }
+
+
+    synchronized void restore(String key, String value, long expiresAt) {
+        data.put(key, new Entry(value, expiresAt));
     }
 }

@@ -1,6 +1,7 @@
 package org.example.commands;
 
 import org.example.DataStore;
+import org.example.Persistence;
 import org.example.Resp;
 
 import java.util.HashMap;
@@ -10,7 +11,7 @@ import java.util.Map;
 public class CommandRegistry {
     private final Map<String, Command> commands = new HashMap<>();
 
-    public CommandRegistry(DataStore store) {
+    public CommandRegistry(DataStore store, Persistence persistence) {
         register("PING", new PingCommand());
         register("ECHO", new EchoCommand());
         register("SET", new SetCommand(store));
@@ -20,6 +21,7 @@ public class CommandRegistry {
         register("EXPIRE", new ExpireCommand(store));
         register("TTL", new TtlCommand(store));
         register("DBSIZE", new DbSizeCommand(store));
+        register("SAVE", new SaveCommand(persistence));
     }
 
     private void register(String name, Command command) {

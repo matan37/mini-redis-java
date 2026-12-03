@@ -7,6 +7,7 @@ import java.net.ProtocolException;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -16,12 +17,27 @@ import java.util.concurrent.TimeUnit;
 public class Server {
     private static final int PORT = 6379;
 
-    private static final int MAX_KEYS = 10_000;;
+    private static final int MAX_KEYS = 10_000;
+
+    private static final Path DUMP_FILE = Path.of("dump.mrdb");
+
+    private static final int AUTO_SAVE_SECONDS = 5;
 
     public static void main(String[] args) throws IOException {
         DataStore store = new DataStore(MAX_KEYS);
-        CommandRegistry registry = new CommandRegistry(store);
-        startExpiryCleaner(store);
+        Persistence persistence = new Persistence(store, DUMP_FILE);
+
+        int loaded = persistence.load();
+        System.out.println("Loaded " + loaded + " key(s) from " + DUMP_FILE);
+
+        CommandRegistry registry = new CommandRegistry(store, persistence);
+        startBackgroundTasks(store, persistence);
+
+
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            System.out.println("Shutting down, saving...");
+            persistence.saveIfChanged();
+        }));
 
         try (ServerSocket serverSocket = new ServerSocket(PORT);
              ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
@@ -36,18 +52,20 @@ public class Server {
     }
 
 
-    private static void startExpiryCleaner(DataStore store) {
-        ScheduledExecutorService cleaner = Executors.newSingleThreadScheduledExecutor(task -> {
-            Thread t = new Thread(task, "expiry-cleaner");
+    private static void startBackgroundTasks(DataStore store, Persistence persistence) {
+        ScheduledExecutorService background = Executors.newSingleThreadScheduledExecutor(task -> {
+            Thread t = new Thread(task, "background");
             t.setDaemon(true);
             return t;
         });
-        cleaner.scheduleAtFixedRate(() -> {
+        background.scheduleAtFixedRate(() -> {
             int removed = store.removeExpiredKeys();
             if (removed > 0) {
                 System.out.println("Expired " + removed + " key(s)");
             }
         }, 1, 1, TimeUnit.SECONDS);
+        background.scheduleAtFixedRate(persistence::saveIfChanged,
+                AUTO_SAVE_SECONDS, AUTO_SAVE_SECONDS, TimeUnit.SECONDS);
     }
 
     private static void handleClient(Socket client, CommandRegistry registry) {
