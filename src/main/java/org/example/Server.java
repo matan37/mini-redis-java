@@ -10,6 +10,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 public class Server {
     private static final int PORT = 6379;
@@ -17,6 +19,7 @@ public class Server {
     public static void main(String[] args) throws IOException {
         DataStore store = new DataStore();
         CommandRegistry registry = new CommandRegistry(store);
+        startExpiryCleaner(store);
 
         try (ServerSocket serverSocket = new ServerSocket(PORT);
              ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
@@ -25,10 +28,24 @@ public class Server {
             while (true) {
                 Socket client = serverSocket.accept();
                 System.out.println("Client connected: " + client.getRemoteSocketAddress());
-
                 pool.submit(() -> handleClient(client, registry));
             }
         }
+    }
+
+
+    private static void startExpiryCleaner(DataStore store) {
+        ScheduledExecutorService cleaner = Executors.newSingleThreadScheduledExecutor(task -> {
+            Thread t = new Thread(task, "expiry-cleaner");
+            t.setDaemon(true);
+            return t;
+        });
+        cleaner.scheduleAtFixedRate(() -> {
+            int removed = store.removeExpiredKeys();
+            if (removed > 0) {
+                System.out.println("Expired " + removed + " key(s)");
+            }
+        }, 1, 1, TimeUnit.SECONDS);
     }
 
     private static void handleClient(Socket client, CommandRegistry registry) {
@@ -50,7 +67,6 @@ public class Server {
                 send(out, Resp.error("Protocol error: " + e.getMessage()));
             }
         } catch (IOException e) {
-
             System.out.println("Client error: " + e.getMessage());
         }
         System.out.println("Client disconnected");
