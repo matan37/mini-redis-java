@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit;
 public class Server {
     private static final int PORT = 6379;
 
-    private static final int MAX_KEYS = 3;   // TEST İÇİN 3. Test bitince 10_000 yap.
+    private static final int MAX_KEYS = 10_000;;
 
     public static void main(String[] args) throws IOException {
         DataStore store = new DataStore(MAX_KEYS);
