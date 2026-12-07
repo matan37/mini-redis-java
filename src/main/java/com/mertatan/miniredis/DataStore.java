@@ -33,7 +33,7 @@ public class DataStore {
 
         this.data = new LinkedHashMap<>(16, 0.75f, true) {
             @Override
-            protected boolean removeEldestEntry(Map.Entry<String, Entry> eldest) {
+            protected boolean removeEldestEntry(Map.Entry<String, DataStore.Entry> eldest) {
                 if (size() > maxKeys) {
                     evictedKeys++;
                     changes++;
