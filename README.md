@@ -78,7 +78,7 @@ Once the server handled many clients at the same time, I wrote a stress test (`S
 
 Each `ConcurrentHashMap` operation is thread-safe on its own, but read and write were two separate operations, so another thread could slip in between them (a lost update). Making read-modify-write a single atomic step fixed it.
 
-Later, LRU needed access order, which `ConcurrentHashMap` does not track. I switched to `LinkedHashMap` with one lock (`synchronized`). It is simpler and clearly correct, at the cost of parallelism. Real Redis avoids locks completely by running commands on a single thread.
+Later than, LRU needed access order, which `ConcurrentHashMap` does not track. I switched to `LinkedHashMap` with one lock (`synchronized`). It is simpler and clearly correct, at the cost of parallelism. Real Redis avoids locks completely by running commands on a single thread.
 
 ### A bug the tests found: the "Turkish i"
 The first time I ran the tests on my own laptop (Windows, Turkish locale), one failed: `ping` in lowercase returned `unknown command`. The reason: `"ping".toUpperCase()` uses the computer's language, and in Turkish the capital of `i` is `İ` (with a dot), so the result was `PİNG`, not `PING`. Any lowercase command containing an `i` was broken on Turkish machines, but worked everywhere else.
@@ -92,7 +92,7 @@ The fix is `toUpperCase(Locale.ROOT)`, which does not depend on the language. A 
 Expiry is stored as an absolute timestamp, not as "seconds left", so it stays correct after a restart. Time comes from an injected `Clock`, so the tests move a fake clock forward instead of sleeping.
 
 ### Memory limit: LRU eviction
-When the store is full, the least recently used key is removed. This uses `LinkedHashMap` in access-order mode, which keeps a hash map plus a doubly linked list, so every operation is O(1). Real Redis uses an *approximated* LRU (it samples a few random keys) to save memory.
+When the store full, the least recently used key is removed. This uses `LinkedHashMap` in access-order mode, which keeps a hash map plus a doubly linked list, so every operation is O(1). Real Redis uses an *approximated* LRU (it samples a few random keys) to save memory.
 
 ### Persistence: snapshots (like Redis RDB)
 - The data is copied while holding the lock (fast) and written to disk without the lock (slow), so clients are not blocked during the write.
